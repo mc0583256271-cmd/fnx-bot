@@ -137,7 +137,7 @@ def build(force=False):
         "model": MODEL, "dim": INDEX_DIM, "query_format": QUERY_FORMAT,
         "chunks": len(chunks), "pages": len({c["url"] for c in chunks}),
         "newest_crawl": max(c.get("crawled_at") or "" for c in chunks),
-        "vectors_sha1": hashlib.sha1(vectors.tobytes()).hexdigest(),
+        "vectors_sha1": hashlib.sha1(vectors.tobytes(), usedforsecurity=False).hexdigest(),
     }
     # הסדר חשוב: קודם הנתונים, ה-manifest אחרון. החיפוש בודק שהשלושה תואמים.
     def save_vectors(path):

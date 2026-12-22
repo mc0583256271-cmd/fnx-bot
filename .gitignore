@@ -20,3 +20,9 @@ data/emb_cache/
 data/gaps.jsonl
 data/refresh.log
 data/feedback.jsonl
+
+# כיסוי בדיקות ודוחות סריקה
+.coverage
+.coverage.*
+.pytest_cache/
+*.sarif

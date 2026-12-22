@@ -76,7 +76,7 @@ def load_key(name="GEMINI_API_KEY"):
 
 # ---------- מטמון ----------
 def text_hash(text):
-    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+    return hashlib.sha1(text.encode("utf-8"), usedforsecurity=False).hexdigest()
 
 def load_cache():
     cache = {}

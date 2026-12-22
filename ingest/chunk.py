@@ -181,7 +181,7 @@ def make_chunk(page, headings, body, index):
     header = f"עמוד: {page['title']} | מדור: {page['breadcrumb']}"
     if topic:
         header += f" | נושא: {topic}"
-    chunk_id = hashlib.md5(f"{page['url']}#{index}".encode()).hexdigest()[:12]
+    chunk_id = hashlib.md5(f"{page['url']}#{index}".encode(), usedforsecurity=False).hexdigest()[:12]
     return {
         "chunk_id": chunk_id,
         "url": page["url"],
@@ -204,7 +204,7 @@ def main():
     # עם הכתובת הקצרה ביותר
     seen, unique_pages = set(), []
     for page in sorted(pages, key=lambda p: len(p["url"])):
-        key = hashlib.md5(page["content_md"].encode()).hexdigest()
+        key = hashlib.md5(page["content_md"].encode(), usedforsecurity=False).hexdigest()
         if key not in seen:
             seen.add(key)
             unique_pages.append(page)
@@ -220,7 +220,7 @@ def main():
     # פסקה זהה שמופיעה בכמה עמודים (למשל אותה שאלה נפוצה) - נשמרת פעם אחת
     seen, unique_chunks = set(), []
     for chunk in all_chunks:
-        key = hashlib.md5(chunk["body"].encode()).hexdigest()
+        key = hashlib.md5(chunk["body"].encode(), usedforsecurity=False).hexdigest()
         if key not in seen:
             seen.add(key)
             unique_chunks.append(chunk)

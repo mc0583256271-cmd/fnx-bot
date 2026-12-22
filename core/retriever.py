@@ -52,7 +52,7 @@ class Retriever:
             ok = (manifest["model"] == MODEL and manifest["dim"] == INDEX_DIM
                   and manifest["query_format"] == QUERY_FORMAT
                   and vectors.shape == (manifest["chunks"], INDEX_DIM) and len(chunks) == manifest["chunks"]
-                  and hashlib.sha1(vectors.tobytes()).hexdigest() == manifest["vectors_sha1"])
+                  and hashlib.sha1(vectors.tobytes(), usedforsecurity=False).hexdigest() == manifest["vectors_sha1"])
         except (KeyError, TypeError):
             ok = False
         if not ok:

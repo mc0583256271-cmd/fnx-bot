@@ -24,7 +24,9 @@ import sys
 import time
 from datetime import date
 from pathlib import Path
-from xml.etree import ElementTree
+from urllib.parse import urlparse
+
+from defusedxml import ElementTree  # ה-sitemap מגיע מהרשת: מגן מפני XML זדוני (entities, "billion laughs")
 
 import requests
 
@@ -115,8 +117,14 @@ def read_sitemap(session):
     return pages
 
 
+SITE_HOST = "www.fnx.co.il"
+
+
 def is_relevant(url):
     """האם הכתובת שייכת למדור שאנחנו רוצות, ולא לרשימת הדילוג?"""
+    parsed = urlparse(url)
+    if parsed.scheme != "https" or parsed.hostname != SITE_HOST:
+        return False  # רק האתר עצמו: גם sitemap שזויף לא יכול לשלוח את הסורק לכתובת אחרת
     path = url.replace("https://www.fnx.co.il", "")
     if any(pattern in url for pattern in EXCLUDE_PATTERNS):
         return False
@@ -254,7 +262,7 @@ def get_page(session, url, state, previous_records, refresh_all=False):
 
 
 def content_hash(record):
-    return hashlib.md5(record["content_md"].encode("utf-8")).hexdigest()
+    return hashlib.md5(record["content_md"].encode("utf-8"), usedforsecurity=False).hexdigest()
 
 
 def load_previous_pages():
@@ -288,7 +296,7 @@ def compare_with_previous(previous, records):
 
 def raw_filename(url):
     """שם קובץ קצר וייחודי לכל כתובת (כי כתובות ארוכות מדי לשם קובץ)."""
-    return hashlib.md5(url.encode()).hexdigest()[:16] + ".html"
+    return hashlib.md5(url.encode(), usedforsecurity=False).hexdigest()[:16] + ".html"
 
 
 # ------------------------------------------------------------
@@ -399,7 +407,7 @@ def remove_duplicates(records):
     """מקבצת עמודים עם תוכן זהה, ומשאירה מכל קבוצה רק את בעל הכתובת הקצרה ביותר."""
     groups = {}
     for record in records:
-        key = hashlib.md5(record["content_md"].encode("utf-8")).hexdigest()
+        key = hashlib.md5(record["content_md"].encode("utf-8"), usedforsecurity=False).hexdigest()
         groups.setdefault(key, []).append(record)
 
     kept, removed = [], []

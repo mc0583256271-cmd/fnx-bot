@@ -29,9 +29,7 @@ from core.gaps import log_feedback, log_gap  # noqa: E402
 from core.retriever import IndexNotReady, Retriever  # noqa: E402
 from core.theme import apply_theme, brand  # noqa: E402
 
-MAX_CHARS = 500           # שאלה ארוכה מזה נחתכת בתיבת הקלט
-RATE_PER_MINUTE = 6       # הגנה על מכסת המודל: שאלות לדקה לכל חלון דפדפן
-RATE_PER_HOUR = 60
+from core.limits import MAX_CHARS, check_rate, clean_question  # noqa: E402
 
 apply_theme("""
 /* מסך פתיחה */
@@ -290,13 +288,8 @@ footer {{color: #6B6E77; font-size: .8rem; margin-top: 28px; text-align: center;
 
 def rate_limited():
     """True אם בחלון הזה נשאלו יותר מדי שאלות לאחרונה (הגנה מפני ניצול המפתח)."""
-    now = time.time()
-    stamps = [t for t in st.session_state.get("asked", []) if now - t < 3600]
-    st.session_state.asked = stamps
-    if sum(now - t < 60 for t in stamps) >= RATE_PER_MINUTE or len(stamps) >= RATE_PER_HOUR:
-        return True
-    stamps.append(now)
-    return False
+    blocked, st.session_state.asked = check_rate(st.session_state.get("asked", []), time.time())
+    return blocked
 
 
 def respond(question, history, manifest, cache):
@@ -446,7 +439,7 @@ if msgs and msgs[-1]["role"] == "user":
         st.session_state.pending = question  # השאלה החדשה תיענה מיד אחרי
     question = msgs.pop()["text"]
 if question:
-    question = question.strip()[:MAX_CHARS]
+    question = clean_question(question)
     if question and rate_limited():
         st.toast("נשאלו הרבה שאלות בזמן קצר. אפשר לנסות שוב בעוד דקה.")
         question = None

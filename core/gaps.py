@@ -13,9 +13,15 @@ FEEDBACK_FILE = Path(__file__).resolve().parent.parent / "data" / "feedback.json
 _lock = threading.Lock()
 
 
+def _mask_email_word(match):
+    word = match.group()
+    return "[מייל]" if "@" in word[1:-1] else word
+
+
 def mask(text):
     """מסתיר פרטים מזהים: מיילים, ומספרים ארוכים (ת"ז, טלפון, מספר פוליסה)."""
-    text = re.sub(r"\S+@\S+", "[מייל]", text)
+    # מילה אחר מילה ולא \S+@\S+: זמן ליניארי גם על מחרוזת ארוכה בלי @ (ReDoS)
+    text = re.sub(r"\S+", _mask_email_word, text)
     return re.sub(r"\d[\d\- ]{4,}\d", "[מספר]", text)
 
 

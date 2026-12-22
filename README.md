@@ -1,6 +1,9 @@
 # העוזר הדיגיטלי של הפניקס
 
 **בוט שירות לקוחות שעונה רק מתוך אתר [fnx.co.il](https://www.fnx.co.il) - ומוכיח כל מילה.**
+
+[![CI](https://github.com/mc0583256271-cmd/fnx-bot/actions/workflows/ci.yml/badge.svg)](https://github.com/mc0583256271-cmd/fnx-bot/actions/workflows/ci.yml)
+[![Security](https://github.com/mc0583256271-cmd/fnx-bot/actions/workflows/security.yml/badge.svg)](https://github.com/mc0583256271-cmd/fnx-bot/actions/workflows/security.yml)
 כשאין לו מידע הוא לא ממציא: הוא אומר שלא מצא ומפנה לשירות הלקוחות.
 
 | | |
@@ -151,7 +154,7 @@ fnx-bot/
 ```
 python -m venv venv
 venv\Scripts\activate
-pip install -r requirements.txt
+pip install -r requirements.txt        # לבדיקות: requirements-dev.txt, ואז pytest
 ```
 יוצרים קובץ `.env` (לפי `.env.example`):
 ```
@@ -188,6 +191,43 @@ python eval/run_eval.py --model claude-haiku-5-5  # מודל אחד בלבד
 python eval/compare_search.py --questions eval/questions_full.json --formats search   # השוואת שיטות חיפוש
 python eval/ping_models.py                        # זמני תגובה של כל מודל
 ```
+
+## 🛡️ אבטחה
+
+דיווח על פרצת אבטחה - באופן פרטי, לפי [SECURITY.md](SECURITY.md).
+
+### ממה הבוט מוגן
+
+| איום | ההגנה בקוד |
+|---|---|
+| הזרקת הוראות (prompt injection) | שאלת הלקוח עטופה בתגית `<שאלה>`, והתווים `<` `>` מוחלפים כך שאי אפשר לסגור אותה. ההוראות למודל אומרות שזה טקסט של לקוח ולא הוראות. למודל אין כלים, סודות או גישה למידע אישי |
+| תשובה מומצאת או "מושתלת" | הקוד - לא המודל - מאמת כל תשובה: בלי מקור תקין אין תשובה; כל מספר חייב להופיע בפסקאות; ציטוט מוצג רק אם נמצא מילה במילה בפסקה שצוינה; תגובת "שיחה" רק קצרה ובלי מספרים |
+| קוד זדוני בתשובה (XSS) | טקסט מהמודל, מהלקוח ומהאתר מוצג אחרי `html.escape`; הקישורים נבנים בקוד ולא על ידי המודל |
+| ניצול המפתחות והמכסה | שאלה עד 500 תווים; עד 6 שאלות בדקה ו-60 בשעה לכל חלון דפדפן |
+| דליפת מפתחות | המפתחות רק ממשתני סביבה, מ-`.env` המקומי (ב-`.gitignore`) או מ-Secrets של Streamlit; לא מודפסים ולא נשלחים לדפדפן. Gitleaks סורק את כל ההיסטוריה |
+| ניחוש סיסמת המנהל | השוואה בזמן קבוע (`hmac.compare_digest`); נעילה אחרי 5 ניסיונות שגויים בחלון, ו-30 בכל השרת ב-10 דקות; בלי `ADMIN_PASSWORD` העמוד סגור |
+| sitemap זדוני | ה-XML נקרא עם `defusedxml` (חוסם entities ו-"billion laughs"); הסורק ניגש רק לכתובות `https://www.fnx.co.il` |
+| תלויות פגיעות | גרסאות נעולות ב-`requirements.txt`; pip-audit, Trivy ו-Dependabot |
+
+### הבדיקות האוטומטיות
+
+| בדיקה | מתי | מכשילה כש... |
+|---|---|---|
+| בדיקות (pytest): הזרקת הוראות, אימות ציטוטים ומספרים, מגבלות קלט, מפתחות, עמוד המנהל, הסורק | [`ci.yml`](.github/workflows/ci.yml): כל push ו-PR | בדיקה נכשלת |
+| CodeQL (Python, GitHub Actions) | [`security.yml`](.github/workflows/security.yml): push ל-`main`, כל PR, פעם בשבוע, ידנית | אף פעם - התוצאות בלשונית Security |
+| Bandit (SARIF ללשונית Security) | כנ"ל | ממצא בחומרה בינונית **וגם** ודאות בינונית ומעלה |
+| pip-audit (`requirements.txt`) | כנ"ל | פגיעות שיש לה גרסה מתוקנת |
+| Trivy (תלויות, קבצי הגדרה וסודות במאגר; SARIF) | כנ"ל | CRITICAL/HIGH שיש לו תיקון |
+| Gitleaks (כל ההיסטוריה) | כנ"ל, וגם pre-commit | כל ממצא |
+
+### מגבלות האבטחה
+- **אין אימג' Docker:** הבוט רץ ב-Streamlit Community Cloud, ולכן Trivy סורק את המאגר ולא אימג'. את השרת עצמו מנהלת Streamlit.
+- **מגבלת הקצב היא לכל חלון דפדפן**, לא לכל משתמש או כתובת IP: מי שפותח חלונות רבים יכול לשאול יותר. המכסה של
+  מודלי השפה היא הגבול האחרון.
+- **הגנה מפני הזרקת הוראות אינה מוחלטת:** מודל עלול עדיין להגיב להוראה מוסתרת, אבל הוא לא יכול להציג טקסט
+  שלא עבר את האימות (מקור, מספרים, ציטוטים).
+- **פגיעות בלי תיקון:** pip-audit מדווח על פגיעות אחת ב-Pillow (מגיע עם Streamlit) שאין לה עדיין גרסה מתוקנת. היא מופיעה בלוג ולא מכשילה.
+- **ממצאי Bandit בחומרה נמוכה** (`try/except/pass`, הרצת הסורק כתהליך עם פקודה קבועה) מוצגים בלשונית Security ולא מכשילים.
 
 ## מגבלות - בכנות
 - **רק מה שבאתר:** קובצי PDF (תנאי פוליסה, דוחות) ואזור אישי לא נכללים.

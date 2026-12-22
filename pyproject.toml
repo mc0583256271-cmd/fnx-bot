@@ -1,0 +1,8 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--strict-markers"
+
+[tool.bandit]
+# `bandit -r . -c pyproject.toml`: application code only; no rule is skipped.
+exclude_dirs = ["tests", "venv", ".venv", "data"]
